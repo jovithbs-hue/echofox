@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoFox HUD — Every Desk Remembers</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #111827, #030712 65%);
+      color: #f3f4f6;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(55, 65, 81, 0.6);
+    }
+    .glow-on { box-shadow: 0 0 28px rgba(16, 185, 129, 0.18); }
+    .glow-off { box-shadow: 0 0 28px rgba(239, 68, 68, 0.16); }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="glass rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
+          EF
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">EchoFox <span class="text-xs font-normal text-emerald-400 ml-1">HUD v1.0</span></h1>
+          <p class="text-xs text-gray-400">Every desk remembers. Every agent wins.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="seedBtn" onclick="seedDemo()"
+          class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600/80 hover:bg-indigo-500 border border-indigo-400/40 transition">
+          Seed Demo Data
+        </button>
+
+        <button id="toggleBtn" onclick="toggleMode()"
+          class="px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition border bg-emerald-500/20 border-emerald-400/60 text-emerald-300">
+          EchoFox: ON (Hindsight 3-Bank)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Incoming Ticket -->
+      <section class="lg:col-span-5 glass rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Active Workstation</h2>
+          <span class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-300 border border-gray-700">Live Call</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">System Desk</label>
+            <input id="desk" value="System #5" class="w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Agent ID</label>
+            <input id="agentId" value="rahul" oninput="syncBankBadges()" class="w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Customer ID</label>
+            <input id="customerId" value="ananya" oninput="syncBankBadges()" class="w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Environment</label>
+            <input id="environment" value="iOS 19 / App v4.8" class="w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">Customer Issue</label>
+          <textarea id="issue" rows="3"
+            class="w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm focus:border-emerald-500 outline-none">Payment gateway hangs at 'Confirming...' right after OTP verification.</textarea>
+        </div>
+
+        <button id="assistBtn" onclick="runAssist()"
+          class="w-full py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 transition shadow-lg">
+          Summon EchoFox Co-Pilot
+        </button>
+
+        <div id="statusToast" class="text-xs text-gray-400 min-h-[18px]"></div>
+
+        <!-- 3-Bank Memory Status -->
+        <div class="pt-3 border-t border-gray-800 space-y-2">
+          <p class="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">Isolated Hindsight Banks</p>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <span class="px-2 py-1 rounded-md bg-gray-900 border border-gray-700 text-emerald-300">callcenter_hivemind</span>
+            <span id="custBankBadge" class="px-2 py-1 rounded-md bg-gray-900 border border-gray-700 text-sky-300">cust_ananya</span>
+            <span id="agentBankBadge" class="px-2 py-1 rounded-md bg-gray-900 border border-gray-700 text-violet-300">agent_rahul</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Co-Pilot Output -->
+      <section id="outputPanel" class="lg:col-span-7 glass rounded-2xl p-5 space-y-4 glow-on">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Co-Pilot Briefing</h2>
+            <p id="modeMeta" class="text-xs text-emerald-400 mt-0.5">Ready — Hindsight 3-Bank + Delta Adaptation</p>
+          </div>
+          <span id="modelBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-gray-800 border border-gray-700 text-gray-300">
+            model: idle
+          </span>
+        </div>
+
+        <div id="resultContainer" class="space-y-4 text-sm text-gray-200">
+          <p class="text-gray-400 italic">Click <strong>Seed Demo Data</strong> first, then <strong>Summon EchoFox Co-Pilot</strong> to compare Stateless vs. Hindsight Delta Adaptation.</p>
+        </div>
+
+        <!-- Verified-Only Feedback -->
+        <div id="feedbackBar" class="hidden pt-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-gray-400">Verify resolution before committing to HiveMind:</span>
+          <div class="flex gap-2">
+            <button onclick="sendFeedback(true)"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 transition">
+              👍 Worked (Retain)
+            </button>
+            <button onclick="sendFeedback(false)"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/40 transition">
+              👎 Didn't Work (Block)
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let echoFoxEnabled = true;
+    let lastResponse = null;
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function syncBankBadges() {
+      const cust = document.getElementById("customerId").value.trim().toLowerCase() || "unknown";
+      const agent = document.getElementById("agentId").value.trim().toLowerCase() || "unknown";
+      document.getElementById("custBankBadge").textContent = `cust_${cust}`;
+      document.getElementById("agentBankBadge").textContent = `agent_${agent}`;
+    }
+
+    function setToast(msg, colorClass = "text-gray-400") {
+      const el = document.getElementById("statusToast");
+      el.className = `text-xs min-h-[18px] ${colorClass}`;
+      el.textContent = msg;
+    }
+
+    function toggleMode() {
+      echoFoxEnabled = !echoFoxEnabled;
+      const btn = document.getElementById("toggleBtn");
+      const panel = document.getElementById("outputPanel");
+      const meta = document.getElementById("modeMeta");
+
+      if (echoFoxEnabled) {
+        btn.textContent = "EchoFox: ON (Hindsight 3-Bank)";
+        btn.className = "px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition border bg-emerald-500/20 border-emerald-400/60 text-emerald-300";
+        panel.classList.remove("glow-off");
+        panel.classList.add("glow-on");
+        meta.textContent = "Mode: Hindsight 3-Bank + Delta Adaptation";
+        meta.className = "text-xs text-emerald-400 mt-0.5";
+      } else {
+        btn.textContent = "EchoFox: OFF (Stateless Generic AI)";
+        btn.className = "px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition border bg-red-500/20 border-red-400/60 text-red-300";
+        panel.classList.remove("glow-on");
+        panel.classList.add("glow-off");
+        meta.textContent = "Mode: Stateless Generic AI (Zero Memory)";
+        meta.className = "text-xs text-red-400 mt-0.5";
+      }
+    }
+
+    async function seedDemo() {
+      const btn = document.getElementById("seedBtn");
+      btn.disabled = true;
+      btn.textContent = "Seeding...";
+      setToast("Populating System #9 fix, Customer Ananya, and Agent Rahul...", "text-indigo-300");
+
+      try {
+        const res = await fetch("/api/seed-demo", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Seed failed");
+        setToast(`Seeded 3 banks: ${data.banks_seeded.join(", ")}`, "text-emerald-400");
+      } catch (err) {
+        setToast(`Error: ${err.message}`, "text-red-400");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Seed Demo Data";
+      }
+    }
+
+    async function runAssist() {
+      const btn = document.getElementById("assistBtn");
+      const container = document.getElementById("resultContainer");
+      const feedbackBar = document.getElementById("feedbackBar");
+
+      btn.disabled = true;
+      btn.textContent = echoFoxEnabled ? "Recalling 3 Hindsight Banks..." : "Running Stateless AI...";
+      feedbackBar.classList.add("hidden");
+      container.innerHTML = `<p class="text-gray-400 animate-pulse">Analyzing ticket and generating workstation briefing...</p>`;
+
+      const payload = {
+        system_desk: document.getElementById("desk").value.trim(),
+        agent_id: document.getElementById("agentId").value.trim(),
+        customer_id: document.getElementById("customerId").value.trim(),
+        environment: document.getElementById("environment").value.trim(),
+        issue: document.getElementById("issue").value.trim(),
+        echofox_enabled: echoFoxEnabled,
+      };
+
+      try {
+        const res = await fetch("/api/assist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Assist request failed");
+
+        lastResponse = data;
+        document.getElementById("modelBadge").textContent = `model: ${data._model_used || "unknown"}`;
+        renderResult(data);
+
+        if (echoFoxEnabled) {
+          feedbackBar.classList.remove("hidden");
+        }
+        setToast("Briefing ready.", "text-emerald-400");
+      } catch (err) {
+        container.innerHTML = `<div class="p-3 rounded-lg bg-red-950/50 border border-red-700 text-red-300">Error: ${esc(err.message)}</div>`;
+        setToast("Failed to reach backend.", "text-red-400");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Summon EchoFox Co-Pilot";
+      }
+    }
+
+    function renderResult(data) {
+      const container = document.getElementById("resultContainer");
+      const isEcho = data.mode === "ECHOFOX_HINDSIGHT";
+      const stepsHtml = (data.steps || [])
+        .map((s, idx) => `<li class="pl-1"><span class="font-semibold text-emerald-400 mr-1">${idx + 1}.</span> ${esc(s)}</li>`)
+        .join("");
+
+      const deltaBlock = data.delta_detected
+        ? `
+          <div class="rounded-xl p-3.5 bg-amber-500/10 border border-amber-400/40 space-y-1">
+            <div class="flex items-center justify-between text-xs font-semibold text-amber-300 uppercase tracking-wider">
+              <span>Delta Adaptation Detected</span>
+              <span>${esc(data.delta_detected.previous_env)} &rarr; ${esc(data.delta_detected.current_env)}</span>
+            </div>
+            <p class="text-xs text-amber-100/90">${esc(data.delta_detected.what_changed)}</p>
+          </div>
+        `
+        : "";
+
+      const sourceBadge = data.source_desk
+        ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Recalled from ${esc(data.source_desk)}</span>`
+        : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-red-500/20 border border-red-400/40 text-red-300">No Memory Used</span>`;
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          ${sourceBadge}
+          ${data.confidence ? `<span class="text-xs text-gray-400">Confidence: ${Math.round(data.confidence * 100)}%</span>` : ""}
+        </div>
+
+        <div class="rounded-xl p-3.5 ${isEcho ? "bg-sky-500/10 border border-sky-400/30" : "bg-gray-900 border border-gray-800"}">
+          <p class="text-[11px] uppercase tracking-wider ${isEcho ? "text-sky-300" : "text-gray-400"} font-semibold mb-1">Say This To Customer</p>
+          <p class="text-sm italic text-gray-100">"${esc(data.empathy_opener)}"</p>
+        </div>
+
+        <div class="rounded-xl p-3.5 bg-gray-900/90 border border-gray-800 space-y-2">
+          <p class="text-xs text-gray-300"><strong class="text-gray-100">Briefing:</strong> ${esc(data.briefing)}</p>
+          <p class="text-xs text-gray-300"><strong class="text-gray-100">Root Cause:</strong> ${esc(data.root_cause)}</p>
+        </div>
+
+        ${deltaBlock}
+
+        <div class="rounded-xl p-3.5 bg-gray-900/90 border border-gray-800">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-2">Adapted Resolution Steps</p>
+          <ol class="space-y-2 text-sm text-gray-200">${stepsHtml}</ol>
+        </div>
+      `;
+    }
+
+    async function sendFeedback(worked) {
+      if (!lastResponse) return;
+      setToast(worked ? "Committing verified fix to HiveMind..." : "Blocking unverified fix...", "text-indigo-300");
+
+      const payload = {
+        system_desk: document.getElementById("desk").value.trim(),
+        agent_id: document.getElementById("agentId").value.trim(),
+        customer_id: document.getElementById("customerId").value.trim(),
+        environment: document.getElementById("environment").value.trim(),
+        issue: document.getElementById("issue").value.trim(),
+        resolution_summary: lastResponse.root_cause || lastResponse.briefing || "Resolved",
+        steps: lastResponse.steps || [],
+        worked: worked,
+      };
+
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Feedback failed");
+        setToast(data.message, worked ? "text-emerald-400" : "text-amber-400");
+        document.getElementById("feedbackBar").classList.add("hidden");
+      } catch (err) {
+        setToast(`Feedback error: ${err.message}`, "text-red-400");
+      }
+    }
+  </script>
+</body>
+</html>
